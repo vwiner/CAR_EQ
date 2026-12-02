@@ -57,7 +57,7 @@ html,body{
 
 .quicknav{
   position:sticky;top:0;z-index:30;background:rgba(11,15,23,0.94);
-  backdrop-filter:blur(8px);padding:6px 0 8px;margin-bottom:10px;
+  backdrop-filter:blur(8px);padding:6px 0 8px;margin-bottom:8px;
   display:grid;grid-template-columns:repeat(5,1fr);gap:6px;border-bottom:1px solid #1e293b;
 }
 .quicknav a{
@@ -65,6 +65,31 @@ html,body{
   border-radius:9px;padding:7px 2px;text-align:center;font-size:12px;font-weight:700;
 }
 .quicknav a:active{border-color:var(--cyan);color:var(--cyan);}
+
+.workflow-box{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:10px;margin-bottom:12px;
+}
+.workflow-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;
+}
+.step-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;
+}
+@media(min-width:520px){.step-grid{grid-template-columns:repeat(6,1fr);}}
+.step-btn{
+  background:var(--sub);border:1px solid var(--border);border-radius:10px;
+  padding:7px 5px;color:var(--text);font-size:11px;font-weight:700;cursor:pointer;
+  text-align:center;line-height:1.25;
+}
+.step-btn.active{
+  border-color:var(--cyan);background:#102a42;color:#e0f2fe;
+  box-shadow:inset 0 0 0 1px rgba(56,189,248,0.45);
+}
+.step-guide{
+  background:var(--sub2);border:1px solid #1e2b40;border-radius:10px;
+  padding:8px 10px;font-size:12px;color:#cbd5e1;
+}
 
 .card{
   background:var(--card);border:1px solid var(--border);border-radius:16px;
@@ -157,6 +182,9 @@ canvas.rta-canvas{
 canvas.cal-canvas{
   width:100%;height:78px;display:block;background:#070b12;border:1px solid #1e2d44;border-radius:10px;margin-top:8px;
 }
+canvas.delta-canvas{
+  width:100%;height:124px;display:block;background:#070b12;border:1px solid #1e2d44;border-radius:10px;margin-top:6px;
+}
 .legend{display:flex;flex-wrap:wrap;gap:9px;font-size:11px;color:var(--muted);margin:8px 0;}
 .leg-item{display:inline-flex;align-items:center;gap:4px;}
 .leg-sw{width:12px;height:3px;border-radius:2px;display:inline-block;}
@@ -179,6 +207,36 @@ canvas.cal-canvas{
   background:#0c1424;font-size:12px;display:none;
 }
 .phase-box.show{display:block;}
+
+.ta-panel{
+  margin-top:10px;padding:11px;border-radius:12px;border:1px solid #2b4c7e;
+  background:linear-gradient(180deg,#0b172a,#0b111d);display:none;
+}
+.ta-panel.show{display:block;}
+.band-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px;}
+@media(min-width:480px){.band-grid{grid-template-columns:repeat(3,1fr);}}
+.band-btn{
+  text-align:left;background:var(--sub);border:1px solid var(--border);border-radius:9px;
+  padding:6px 8px;color:var(--text);cursor:pointer;font-family:inherit;
+}
+.band-btn .bn{display:block;font-size:11px;font-weight:800;}
+.band-btn .br{display:block;font-size:10px;color:var(--muted);}
+.band-btn.active{border-color:var(--cyan);background:#102a42;color:#e0f2fe;}
+.verdict-card{
+  background:#0a111e;border:1px solid #22324d;border-radius:10px;padding:9px;margin:8px 0;
+}
+.metric-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:7px 0;}
+@media(min-width:480px){.metric-grid{grid-template-columns:repeat(4,1fr);}}
+.metric-box{background:var(--sub2);border:1px solid #1b283d;border-radius:8px;padding:6px;text-align:center;}
+.metric-box span{display:block;font-size:10px;color:var(--muted);}
+.metric-box strong{display:block;font-size:13px;margin-top:2px;}
+.snap-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:190px;overflow-y:auto;}
+.snap-item{
+  background:var(--sub2);border:1px solid #1e2b40;border-radius:9px;padding:7px 9px;
+  font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.snap-item.is-ref{border-color:var(--cyan);background:#0c2238;}
+.snap-item.is-best{border-color:var(--gold);}
 
 .stage1-box{
   background:linear-gradient(135deg,#0f2036,#171332);
@@ -210,7 +268,6 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
 .tag{
   display:inline-block;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:800;margin-left:3px;
 }
-.tag-sub{background:#3b1d5e;color:#d8b4fe;}
 .tag-wf{background:#1e3a5f;color:#93c5fd;}
 .tag-mid{background:#134e4a;color:#5eead4;}
 .tag-tw{background:#713f12;color:#fde047;}
@@ -281,6 +338,23 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     <a href="#sec4">4.RTA</a>
     <a href="#sec5">5.PUZU EQ</a>
   </nav>
+
+  <!-- 6단계 DSP 세팅 워크플로우 -->
+  <section class="workflow-box" id="secWorkflow">
+    <div class="workflow-head">
+      <strong style="font-size:13px;color:var(--cyan);">🧭 6단계 DSP 세팅 가이드</strong>
+      <span class="pill info" id="stepBadge">1단계 / 6</span>
+    </div>
+    <div class="step-grid" id="stepGrid">
+      <button type="button" class="step-btn active" data-step="1">1. 크로스오버</button>
+      <button type="button" class="step-btn" data-step="2">2. 레벨매칭</button>
+      <button type="button" class="step-btn" data-step="3">3. 1차 TA</button>
+      <button type="button" class="step-btn" data-step="4">4. 채널 EQ</button>
+      <button type="button" class="step-btn" data-step="5">5. 2차 TA</button>
+      <button type="button" class="step-btn" data-step="6">6. 전체밸런스</button>
+    </div>
+    <div class="step-guide" id="stepGuideText"></div>
+  </section>
 
   <!-- SECTION 1: MIC ENGINE -->
   <section class="card" id="sec1">
@@ -456,6 +530,60 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     </div>
 
     <div class="phase-box" id="phaseBox"></div>
+
+    <!-- 3단계(1차 TA) & 5단계(2차 TA) 전용 위상·정합 비교 패널 -->
+    <div class="ta-panel" id="taComparePanel">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <strong style="font-size:13px;color:#bae6fd;" id="taPanelTitle">🎯 1차 Time Alignment 정합 비교</strong>
+        <span class="pill info" id="taSnapshotCount">스냅샷 0개</span>
+      </div>
+
+      <div class="band-grid" id="taBandGrid"></div>
+
+      <div class="seg" style="margin-bottom:8px;">
+        <div>
+          <label class="label" style="margin-bottom:3px;">스냅샷 평균 시간</label>
+          <div class="grid3" style="gap:4px;" id="taSecGroup">
+            <button type="button" class="btn sm" data-tasec="2">2초</button>
+            <button type="button" class="btn sm active" data-tasec="3">3초</button>
+            <button type="button" class="btn sm" data-tasec="5">5초</button>
+          </div>
+        </div>
+        <div>
+          <label class="label" style="margin-bottom:3px;">비교 기준</label>
+          <div class="grid2" style="gap:4px;" id="taRefGroup">
+            <button type="button" class="btn sm active" data-taref="prev">직전 값</button>
+            <button type="button" class="btn sm" data-taref="best">역대 BEST</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-nowrap" style="margin-bottom:8px;">
+        <input type="text" id="taDelayMemo" placeholder="딜레이 메모 (예: CH1 TW +0.20ms / 7cm)" style="flex:1;">
+        <button type="button" class="btn green sm" id="btnCaptureTaSnap" style="height:38px;white-space:nowrap;">📸 정합 스냅샷</button>
+      </div>
+
+      <div class="verdict-card" id="taVerdictCard">
+        <div class="row" style="justify-content:space-between;">
+          <strong id="taVerdictTitle" style="font-size:12px;color:#e2e8f0;">기준 측정 대기 중</strong>
+          <button type="button" class="btn sm" id="btnIgnoreLastSnap" style="padding:3px 8px;font-size:11px;">직전 무시</button>
+        </div>
+        <div class="metric-grid">
+          <div class="metric-box"><span>타깃 평균 ΔdB</span><strong id="taMMean">--</strong></div>
+          <div class="metric-box"><span>최대 변화 대역</span><strong id="taMPeak">--</strong></div>
+          <div class="metric-box"><span>대역 평탄도 (SD)</span><strong id="taMSd">--</strong></div>
+          <div class="metric-box"><span>대역 외 볼륨차</span><strong id="taMOut">--</strong></div>
+        </div>
+        <div class="hint" id="taGuideText" style="margin-top:4px;color:#cbd5e1;">
+          딜레이 변경 전 기준 스냅샷을 1회 찍은 뒤, 딜레이를 조금씩 바꾸며 스냅샷을 찍어 합산 정점(Peak)을 찾으세요.
+        </div>
+      </div>
+
+      <div style="font-size:11px;font-weight:700;color:var(--muted);">전·후 ΔdB 변화 그래프 (기준 대비 30밴드 증감)</div>
+      <canvas class="delta-canvas" id="deltaCanvas"></canvas>
+
+      <div class="snap-list" id="taSnapList"></div>
+    </div>
 
     <div class="subbox" style="margin-top:10px;margin-bottom:8px;">
       <div class="row" style="justify-content:space-between;margin-bottom:6px;">
@@ -635,6 +763,23 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     { key: 'slow', label: '스무딩: 느림', analyserTc: 0.85, emaAlpha: 0.11 }
   ];
 
+  const STEP_GUIDES = {
+    1: { title: '1. 크로스오버 세팅', text: 'CH1~2 TW(3.5k~20k), CH3~4 MID(315~3.5k), CH5~6 WF(65~315) 대역을 확인하고, 3번에서 슬롯별 HPF/LPF와 4번 RTA의 XO 경계를 점검하세요.', targetSec: 'sec3' },
+    2: { title: '2. 레벨 매칭', text: 'CH7~8 리어를 MUTE한 상태에서 각 채널/좌우 레벨을 확인하고, 하단 L/R 게인 매칭 및 1단계 채널 게인으로 좌우·대역 편차를 맞춥니다.', targetSec: 'sec5' },
+    3: { title: '3. 1차 Time Alignment', text: '딜레이 스텝을 비교적 넓게 움직이며 큰 위상 상쇄(Dip)를 없애고 1차 합산 정점(Peak)을 찾으세요. 4번 RTA 아래 TA 비교 패널에서 스냅샷을 찍어 비교합니다.', targetSec: 'sec4' },
+    4: { title: '4. 채널별 EQ', text: '1차 TA로 큰 상쇄가 정리된 뒤, 5번에서 채널별 피크/공진을 스마트 PEQ 또는 GEQ로 다듬습니다.', targetSec: 'sec5' },
+    5: { title: '5. 2차 Time Alignment', text: '채널별 EQ 후 바뀐 위상 응답을 기준으로 딜레이를 미세 조정해 크로스오버·좌우 초점을 한 번 더 조입니다.', targetSec: 'sec4' },
+    6: { title: '6. 전체 밸런스 EQ', text: '2차 TA 완료 후 전체 대역(FRONT ALL / 전체 8채널) 기준으로 저·중·고역 톤 밸런스와 음색 틸트를 최종 마무리합니다.', targetSec: 'sec5' }
+  };
+
+  const TA_BANDS = [
+    { id: 'TW_MID', label: '트위터 ↔ 미드', range: '2.5k~5k',  minHz: 2500, maxHz: 5000 },
+    { id: 'MID_WF', label: '미드 ↔ 미드우퍼', range: '150~600', minHz: 150,  maxHz: 600 },
+    { id: 'TW_LR',  label: '트위터 좌 ↔ 우',  range: '2k~10k',  minHz: 2000, maxHz: 10000 },
+    { id: 'MID_LR', label: '미드 좌 ↔ 우',    range: '150~2k',  minHz: 150,  maxHz: 2000 },
+    { id: 'ALL',    label: '전체 대역',       range: '40~16k',  minHz: 40,   maxHz: 16000 }
+  ];
+
   const PRESETS = {
     'orlando_front_3way': {
       name: '올란도 프론트 3-Way (리어 MUTE)',
@@ -718,6 +863,12 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
   ];
 
   const state = {
+    currentStep: 1,
+    taBand: 'TW_MID',
+    taSec: 3,
+    taRefMode: 'prev',
+    taSnaps: [],
+    taRefId: null,
     micMode: 'raw',
     selectedDeviceId: '',
     trimDb: 0,
@@ -760,6 +911,10 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
   let mmmStartTime = 0, mmmDurationSec = 8, mmmFrames = 0;
   let mmmPowerAcc = new Float64Array(30);
   let currentEqResult = null;
+
+  let isTaCapturing = false, taCapEndTs = 0, taCapFrames = 0;
+  let taCapAcc = new Float64Array(30);
+  let lastTaDeltaArr = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -809,12 +964,14 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     try{ if(wakeLockObj){ wakeLockObj.release(); wakeLockObj = null; updateDiag(); } }catch(_){}
   }
   document.addEventListener('visibilitychange', () => {
-    if(document.visibilityState === 'visible' && (isMicRunning || isMmmActive)) requestWakeLock();
+    if(document.visibilityState === 'visible' && (isMicRunning || isMmmActive || isTaCapturing)) requestWakeLock();
   });
 
   function saveState(){
     try{
       const payload = {
+        currentStep: state.currentStep, taBand: state.taBand, taSec: state.taSec,
+        taRefMode: state.taRefMode, taSnaps: state.taSnaps, taRefId: state.taRefId,
         micMode: state.micMode, trimDb: state.trimDb,
         calFileName: state.calFileName, calPoints: state.calPoints, calPolarity: state.calPolarity,
         presetKey: state.presetKey, slotMode: state.slotMode,
@@ -840,6 +997,12 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
       if(!raw) return false;
       const d = JSON.parse(raw);
       if(!d || typeof d !== 'object') return false;
+      if(typeof d.currentStep === 'number' && STEP_GUIDES[d.currentStep]) state.currentStep = d.currentStep;
+      if(d.taBand && TA_BANDS.some(b => b.id === d.taBand)) state.taBand = d.taBand;
+      if(typeof d.taSec === 'number') state.taSec = d.taSec;
+      if(d.taRefMode === 'prev' || d.taRefMode === 'best') state.taRefMode = d.taRefMode;
+      if(Array.isArray(d.taSnaps)) state.taSnaps = d.taSnaps;
+      if(typeof d.taRefId === 'string' || d.taRefId === null) state.taRefId = d.taRefId;
       if(d.micMode) state.micMode = d.micMode;
       if(typeof d.trimDb === 'number') state.trimDb = d.trimDb;
       if(typeof d.calFileName === 'string') state.calFileName = d.calFileName;
@@ -903,7 +1066,6 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     if(slotId === 'WF_R') return { text: 'CH6 WF-R', cls: 'tag-wf' };
     if(slotId === 'REAR_L') return { text: 'CH7 REAR-L', cls: 'tag-rear' };
     if(slotId === 'REAR_R') return { text: 'CH8 REAR-R', cls: 'tag-rear' };
-
     if(f <= 315) return { text: 'CH5·6 WF', cls: 'tag-wf' };
     if(f < 3500) return { text: 'CH3·4 MID', cls: 'tag-mid' };
     return { text: 'CH1·2 TW', cls: 'tag-tw' };
@@ -1079,7 +1241,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
   }
 
   async function stopMic(){
-    isMicRunning = false; isSimRunning = false;
+    isMicRunning = false; isSimRunning = false; isTaCapturing = false;
     if(simTimer){ clearInterval(simTimer); simTimer = null; }
     if(sourceNode){ try{ sourceNode.disconnect(); }catch(_){} sourceNode = null; }
     if(mediaStream){ mediaStream.getTracks().forEach(t => { try{ t.stop(); }catch(_){} }); mediaStream = null; }
@@ -1296,6 +1458,13 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
         $('mmmStatusText').textContent = `수동 측정 중... ${elapsed.toFixed(1)}s (${mmmFrames}프레임)`;
       }
     }
+
+    if(isTaCapturing){
+      const calDisp = applyCalToBands(displayLiveDb).map(v => v + state.trimDb);
+      for(let i = 0; i < 30; i++) taCapAcc[i] += calDisp[i];
+      taCapFrames++;
+      if(now >= taCapEndTs) finalizeTaSnapshot();
+    }
   }
 
   function startMmm(){
@@ -1338,6 +1507,238 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     $('mmmProg').style.width = '100%';
     renderSlotGrid(); recomputeAll(); saveState();
     showToast(getActiveSlotDef().label + ' MMM 측정 저장 완료');
+  }
+
+  // --- 3단계 & 5단계 TA 정합 스냅샷 및 ΔdB 비교 ---
+  function getTaBandDef(){
+    return TA_BANDS.find(b => b.id === state.taBand) || TA_BANDS[0];
+  }
+
+  function startTaSnapshotCapture(){
+    if(!isMicRunning && !isSimRunning){
+      showToast('먼저 1번에서 iMM-6C 마이크 또는 테스트 신호를 시작하세요.');
+      return;
+    }
+    if(isTaCapturing) return;
+    taCapAcc.fill(0);
+    taCapFrames = 0;
+    isTaCapturing = true;
+    taCapEndTs = performance.now() + state.taSec * 1000;
+    $('btnCaptureTaSnap').textContent = `⏺ ${state.taSec}초 측정중...`;
+    requestWakeLock();
+  }
+
+  function finalizeTaSnapshot(){
+    isTaCapturing = false;
+    $('btnCaptureTaSnap').textContent = '📸 정합 스냅샷';
+    if(taCapFrames < 2){ showToast('측정 프레임이 부족합니다.'); return; }
+    const bins = new Array(30);
+    for(let i = 0; i < 30; i++) bins[i] = Number((taCapAcc[i] / taCapFrames).toFixed(2));
+    const stageLabel = state.currentStep === 5 ? '2차TA' : '1차TA';
+    const bandDef = getTaBandDef();
+    const memo = ($('taDelayMemo').value || '').trim();
+    const now = new Date();
+    const timeStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') + ':' + String(now.getSeconds()).padStart(2,'0');
+    const snap = {
+      id: 'ta_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+      stage: stageLabel,
+      bandId: bandDef.id,
+      memo: memo || `${stageLabel} · ${bandDef.label}`,
+      timeStr,
+      bins
+    };
+    state.taSnaps.push(snap);
+    if(!state.taRefId) state.taRefId = snap.id;
+    renderTaPanel();
+    saveState();
+    showToast(`${stageLabel} 스냅샷 저장됨`);
+  }
+
+  function getTaReferenceSnap(bandId){
+    const bandSnaps = state.taSnaps.filter(s => s.bandId === bandId);
+    if(bandSnaps.length === 0) return null;
+    if(state.taRefId && bandSnaps.some(s => s.id === state.taRefId)){
+      return bandSnaps.find(s => s.id === state.taRefId);
+    }
+    if(state.taRefMode === 'best'){
+      const bDef = TA_BANDS.find(b => b.id === bandId) || TA_BANDS[0];
+      const idxList = [];
+      for(let i = 0; i < 30; i++) if(HELIX_30[i] >= bDef.minHz && HELIX_30[i] <= bDef.maxHz) idxList.push(i);
+      let best = bandSnaps[0], bestAvg = -Infinity;
+      bandSnaps.forEach(s => {
+        const avg = idxList.length ? idxList.reduce((a,i) => a + s.bins[i], 0) / idxList.length : 0;
+        if(avg > bestAvg){ bestAvg = avg; best = s; }
+      });
+      return best;
+    }
+    return bandSnaps.length >= 2 ? bandSnaps[bandSnaps.length - 2] : bandSnaps[0];
+  }
+
+  function drawDeltaCanvas(deltaArr, inBandMask){
+    const canvas = $('deltaCanvas');
+    if(!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 320, h = canvas.clientHeight || 124;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#070b12'; ctx.fillRect(0, 0, w, h);
+
+    const midY = h / 2, span = 10;
+    ctx.strokeStyle = '#26354d'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+    if(!deltaArr){
+      ctx.fillStyle = '#64748b'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('2개 이상 스냅샷을 찍으면 기준 대비 ΔdB 막대그래프가 표시됩니다.', w / 2, midY + 4);
+      return;
+    }
+
+    const barW = Math.max(4, (w - 16) / 30 - 2);
+    for(let i = 0; i < 30; i++){
+      const d = deltaArr[i];
+      const x = 8 + i * ((w - 16) / 30);
+      const bh = Math.min(midY - 8, (Math.abs(d) / span) * (midY - 8));
+      const inB = inBandMask ? inBandMask[i] : true;
+      ctx.fillStyle = d >= 0
+        ? (inB ? 'rgba(34,197,94,0.9)' : 'rgba(34,197,94,0.28)')
+        : (inB ? 'rgba(239,68,68,0.9)' : 'rgba(239,68,68,0.28)');
+      if(d >= 0) ctx.fillRect(x, midY - bh, barW, bh);
+      else ctx.fillRect(x, midY, barW, bh);
+    }
+  }
+
+  function renderTaPanel(){
+    const panel = $('taComparePanel');
+    const showTa = state.currentStep === 3 || state.currentStep === 5;
+    panel.classList.toggle('show', showTa);
+    if(!showTa) return;
+
+    $('taPanelTitle').textContent = state.currentStep === 5
+      ? '🎯 5단계 · 2차 Time Alignment 정밀 정합 비교'
+      : '🎯 3단계 · 1차 Time Alignment 정합 비교';
+
+    $('taBandGrid').innerHTML = TA_BANDS.map(b => {
+      const act = b.id === state.taBand ? 'active' : '';
+      return `<button type="button" class="band-btn ${act}" data-taband="${b.id}"><span class="bn">${b.label}</span><span class="br">${b.range} Hz</span></button>`;
+    }).join('');
+
+    $('taSecGroup').querySelectorAll('[data-tasec]').forEach(btn => {
+      btn.classList.toggle('active', parseInt(btn.dataset.tasec, 10) === state.taSec);
+    });
+    $('taRefGroup').querySelectorAll('[data-taref]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.taref === state.taRefMode);
+    });
+
+    const bDef = getTaBandDef();
+    const bandSnaps = state.taSnaps.filter(s => s.bandId === bDef.id);
+    $('taSnapshotCount').textContent = `스냅샷 ${bandSnaps.length}개`;
+
+    const inBandMask = HELIX_30.map(f => f >= bDef.minHz && f <= bDef.maxHz);
+    const inIdx = inBandMask.map((v, i) => v ? i : -1).filter(i => i >= 0);
+    const outIdx = inBandMask.map((v, i) => !v ? i : -1).filter(i => i >= 0);
+
+    let bestId = null, bestAvg = -Infinity;
+    bandSnaps.forEach(s => {
+      const avg = inIdx.length ? inIdx.reduce((a, i) => a + s.bins[i], 0) / inIdx.length : 0;
+      if(avg > bestAvg){ bestAvg = avg; bestId = s.id; }
+    });
+
+    if(bandSnaps.length < 2){
+      lastTaDeltaArr = null;
+      $('taVerdictTitle').textContent = bandSnaps.length === 0 ? '기준 스냅샷 대기 중' : '비교 스냅샷 대기 중';
+      $('taMMean').textContent = '--';
+      $('taMPeak').textContent = '--';
+      $('taMSd').textContent = '--';
+      $('taMOut').textContent = '--';
+      $('taGuideText').textContent = '딜레이 변경 전 스냅샷 1개를 찍고, 딜레이를 바꾼 뒤 스냅샷을 한 번 더 찍어 합산 변화를 비교하세요.';
+      drawDeltaCanvas(null, inBandMask);
+    } else {
+      const cur = bandSnaps[bandSnaps.length - 1];
+      let ref = getTaReferenceSnap(bDef.id);
+      if(!ref || ref.id === cur.id) ref = bandSnaps[bandSnaps.length - 2];
+
+      const deltas = cur.bins.map((v, i) => Number((v - ref.bins[i]).toFixed(2)));
+      lastTaDeltaArr = deltas;
+
+      const meanDelta = inIdx.length
+        ? inIdx.reduce((a, i) => a + deltas[i], 0) / inIdx.length
+        : 0;
+
+      let peakIdx = inIdx[0] || 0, peakAbs = -1;
+      inIdx.forEach(i => {
+        const ad = Math.abs(deltas[i]);
+        if(ad > peakAbs){ peakAbs = ad; peakIdx = i; }
+      });
+
+      const curInVals = inIdx.map(i => cur.bins[i]);
+      const meanCur = curInVals.length ? curInVals.reduce((a, b) => a + b, 0) / curInVals.length : 0;
+      const sd = curInVals.length
+        ? Math.sqrt(curInVals.reduce((a, b) => a + Math.pow(b - meanCur, 2), 0) / curInVals.length)
+        : 0;
+
+      const maxOutDelta = outIdx.length
+        ? Math.max(...outIdx.map(i => Math.abs(deltas[i])))
+        : 0;
+
+      $('taMMean').textContent = (meanDelta >= 0 ? '+' : '') + meanDelta.toFixed(2) + ' dB';
+      $('taMMean').style.color = meanDelta > 0.2 ? 'var(--green)' : (meanDelta < -0.5 ? 'var(--red)' : 'var(--text)');
+      $('taMPeak').textContent = `${fmtFreq(HELIX_30[peakIdx])} (${deltas[peakIdx] >= 0 ? '+' : ''}${deltas[peakIdx].toFixed(1)})`;
+      $('taMSd').textContent = sd.toFixed(2) + ' dB';
+      $('taMOut').textContent = maxOutDelta.toFixed(1) + ' dB';
+      $('taMOut').style.color = maxOutDelta >= 6.0 ? 'var(--orange)' : 'var(--text)';
+
+      if(maxOutDelta >= 6.0){
+        $('taVerdictTitle').textContent = '⚠️ 대역 외 볼륨 변동 감지';
+        $('taGuideText').textContent = `타깃 대역 외 구간이 최대 ${maxOutDelta.toFixed(1)} dB 변했습니다. 헤드유닛 볼륨을 고정한 뒤 다시 측정하세요.`;
+      } else if(cur.id === bestId && meanDelta > 0.15){
+        $('taVerdictTitle').textContent = '🏆 현재 최고 정합 (위상 보강)';
+        $('taGuideText').textContent = `타깃 대역 평균 ${(meanDelta >= 0 ? '+' : '') + meanDelta.toFixed(2)} dB 상승했습니다. 1~2스텝 미세 조정해 정점(Peak)을 확인하세요.`;
+      } else if(meanDelta <= -1.2){
+        $('taVerdictTitle').textContent = '📉 합산 감소 / 상쇄 주의';
+        $('taGuideText').textContent = `타깃 대역 평균 ${meanDelta.toFixed(2)} dB 하락했습니다. 딜레이를 반대 방향으로 움직여 보세요.`;
+      } else {
+        $('taVerdictTitle').textContent = '📊 전·후 비교 완료';
+        $('taGuideText').textContent = `기준(${ref.memo}) 대비 평균 ${(meanDelta >= 0 ? '+' : '') + meanDelta.toFixed(2)} dB, 평탄도 SD ${sd.toFixed(2)} dB입니다.`;
+      }
+      drawDeltaCanvas(deltas, inBandMask);
+    }
+
+    $('taSnapList').innerHTML = bandSnaps.slice().reverse().map((s, revIdx) => {
+      const num = bandSnaps.length - revIdx;
+      const isRef = s.id === (getTaReferenceSnap(bDef.id) && getTaReferenceSnap(bDef.id).id);
+      const isBest = s.id === bestId;
+      const avg = inIdx.length ? (inIdx.reduce((a, i) => a + s.bins[i], 0) / inIdx.length).toFixed(1) : '--.-';
+      return `<div class="snap-item ${isRef ? 'is-ref' : ''} ${isBest ? 'is-best' : ''}">
+        <div>
+          <strong>#${num} ${s.memo}</strong>
+          ${isBest ? '<span class="tag tag-punch">BEST</span>' : ''}
+          ${isRef ? '<span class="tag tag-wf">기준</span>' : ''}
+          <div style="color:var(--muted);font-size:10px;">${s.timeStr} · 타깃 평균 ${avg} dB</div>
+        </div>
+        <div class="row" style="gap:4px;">
+          <button type="button" class="btn sm" data-setref="${s.id}" style="padding:4px 7px;font-size:10px;">기준</button>
+          <button type="button" class="btn sm danger" data-delref="${s.id}" style="padding:4px 7px;font-size:10px;">삭제</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function setStep(stepNum){
+    if(!STEP_GUIDES[stepNum]) return;
+    state.currentStep = stepNum;
+    syncStepUi();
+    renderTaPanel();
+    saveState();
+  }
+
+  function syncStepUi(){
+    const g = STEP_GUIDES[state.currentStep] || STEP_GUIDES[1];
+    $('stepBadge').textContent = `${state.currentStep}단계 / 6`;
+    $('stepGuideText').innerHTML = `<strong>${g.title}:</strong> ${g.text}`;
+    $('stepGrid').querySelectorAll('[data-step]').forEach(btn => {
+      btn.classList.toggle('active', parseInt(btn.dataset.step, 10) === state.currentStep);
+    });
   }
 
   function peakingMagDb(freq, f0, gainDb, Q, fs){
@@ -1886,9 +2287,9 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
       const ct = getChannelTagForFreq(HELIX_30[i], slotDef.id);
       let tags = `<span class="tag ${ct.cls}">${ct.text}</span>`;
       if(res.guardFlags[i]) tags += `<span class="tag tag-guard">${res.guardFlags[i]}</span>`;
-      else if(!inBand) tags += '<span class="tag tag-guard">대역외</span>';
-      else if(res.dipFlag[i]) tags += '<span class="tag tag-dip">딥보호</span>';
-      if(res.limFlag[i]) tags += '<span class="tag tag-lim">한계</span>';
+      else if(!inBand) tags += `<span class="tag tag-guard">대역외</span>`;
+      else if(res.dipFlag[i]) tags += `<span class="tag tag-dip">딥보호</span>';
+      if(res.limFlag[i]) tags += `<span class="tag tag-lim">한계</span>';
 
       rows.push(
         `<tr class="eq-row ${isChk ? 'checked' : ''}" data-chk="${key}" style="${inBand && !res.guardFlags[i] ? '' : 'opacity:0.45;'}">
@@ -1953,6 +2354,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     evaluateDualPhase(slotDef);
     renderEqTables();
     renderLrMatching();
+    renderTaPanel();
     drawRtaCanvas();
   }
 
@@ -1964,7 +2366,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
 
     const lines = [
       `[쉐보레 올란도 · PUZU PZ-C31S 3-Way RTA 세팅 리포트]`,
-      `모드: ${PRESETS[state.presetKey].name} | 슬롯: ${slotDef.label}`,
+      `단계: ${state.currentStep}/6 | 모드: ${PRESETS[state.presetKey].name} | 슬롯: ${slotDef.label}`,
       `타겟 커브: ${tObj.name} | iMM-6C 보정: ${state.calFileName || '미적용'} (${state.calPolarity})`,
       `오차 개선: 원본 ${res.rmseRaw.toFixed(2)} dB → 게인후 ${res.rmseAfterLvl.toFixed(2)} dB → PEQ후 ${res.rmseAfterPeq.toFixed(2)} dB`
     ];
@@ -1999,6 +2401,54 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     $('btnSpecModal').addEventListener('click', () => {
       const box = $('specSummaryBox');
       box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    });
+
+    $('stepGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-step]'); if(!btn) return;
+      const num = parseInt(btn.dataset.step, 10);
+      setStep(num);
+      const secId = STEP_GUIDES[num] && STEP_GUIDES[num].targetSec;
+      if(secId && $(secId)) $(secId).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    $('taBandGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-taband]'); if(!btn) return;
+      state.taBand = btn.dataset.taband;
+      renderTaPanel(); saveState();
+    });
+    $('taSecGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tasec]'); if(!btn) return;
+      state.taSec = parseInt(btn.dataset.tasec, 10) || 3;
+      renderTaPanel(); saveState();
+    });
+    $('taRefGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-taref]'); if(!btn) return;
+      state.taRefMode = btn.dataset.taref;
+      state.taRefId = null;
+      renderTaPanel(); saveState();
+    });
+    $('btnCaptureTaSnap').addEventListener('click', () => safeRun('TA 스냅샷', startTaSnapshotCapture));
+    $('btnIgnoreLastSnap').addEventListener('click', () => {
+      const bandSnaps = state.taSnaps.filter(s => s.bandId === state.taBand);
+      if(!bandSnaps.length) return;
+      const last = bandSnaps[bandSnaps.length - 1];
+      state.taSnaps = state.taSnaps.filter(s => s.id !== last.id);
+      if(state.taRefId === last.id) state.taRefId = null;
+      renderTaPanel(); saveState(); showToast('직전 스냅샷을 무시(삭제)했습니다.');
+    });
+    $('taSnapList').addEventListener('click', (e) => {
+      const refBtn = e.target.closest('[data-setref]');
+      if(refBtn){
+        state.taRefId = refBtn.dataset.setref;
+        renderTaPanel(); saveState(); showToast('비교 기준 스냅샷 지정됨'); return;
+      }
+      const delBtn = e.target.closest('[data-delref]');
+      if(delBtn){
+        const id = delBtn.dataset.delref;
+        state.taSnaps = state.taSnaps.filter(s => s.id !== id);
+        if(state.taRefId === id) state.taRefId = null;
+        renderTaPanel(); saveState(); showToast('스냅샷 삭제됨');
+      }
     });
 
     $('btnModeRaw').addEventListener('click', () => {
@@ -2102,10 +2552,10 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
       reader.readAsText(file); e.target.value = '';
     });
     $('btnResetAll').addEventListener('click', () => {
-      if(!confirm('저장된 모든 측정값과 캘리브레이션, 체크 내역을 초기화할까요?')) return;
+      if(!confirm('저장된 모든 측정값과 TA 스냅샷, 캘리브레이션, 체크 내역을 초기화할까요?')) return;
       localStorage.removeItem(STORAGE_KEY);
-      state.measurements = {}; state.snapshots = {}; state.customBands = {};
-      state.checkedRows = {}; state.calFileName = ''; state.calPoints = [];
+      state.measurements = {}; state.snapshots = {}; state.taSnaps = []; state.taRefId = null;
+      state.customBands = {}; state.checkedRows = {}; state.calFileName = ''; state.calPoints = [];
       recomputeCalBands(); syncUiFromState(); recomputeAll();
       showToast('전체 데이터가 초기화되었습니다.');
     });
@@ -2190,7 +2640,14 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
       state.checkedRows = {}; renderEqTables(); saveState(); showToast('입력 완료 체크 초기화됨');
     });
 
-    window.addEventListener('resize', () => { drawCalCanvas(); drawRtaCanvas(); });
+    window.addEventListener('resize', () => {
+      drawCalCanvas();
+      drawRtaCanvas();
+      if(lastTaDeltaArr){
+        const bDef = getTaBandDef();
+        drawDeltaCanvas(lastTaDeltaArr, HELIX_30.map(f => f >= bDef.minHz && f <= bDef.maxHz));
+      }
+    });
   }
 
   function syncTiltUi(){
@@ -2223,7 +2680,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     $('btnTabFine').classList.toggle('active', state.eqTab === 'fine');
     $('smartPeqWrap').style.display = state.eqTab === 'peq' ? 'block' : 'none';
     $('fineEqWrap').style.display = state.eqTab === 'fine' ? 'block' : 'none';
-    syncTiltUi(); updateCalUi(); renderSlotGrid(); renderTargetGrid();
+    syncStepUi(); syncTiltUi(); updateCalUi(); renderSlotGrid(); renderTargetGrid();
   }
 
   function loop(){
