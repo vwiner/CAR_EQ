@@ -1117,8 +1117,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
 
   function parseCalText(text){
     const pts = [];
-    for(const rawLine of text.split(/?
-/)){
+    for(const rawLine of text.split(/\r?\n/)){
       const line = rawLine.trim();
       if(!line || /^[*#;\/"A-Za-z]/.test(line)) continue;
       const parts = line.replace(/,/g, ' ').split(/\s+/).filter(Boolean);
@@ -1262,8 +1261,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     let msg = `장치: ${lbl} | SR: ${sr}Hz | AEC:${aec} NS:${ns} AGC:${agc} | WakeLock:${wl}`;
     if(ns === 'ON' || agc === 'ON' || aec === 'ON' || sr < 44100){
       el.classList.add('err');
-      msg += '
-⚠️ 왜곡 경고: OS 필터(NS/AGC/AEC) 또는 블루투스 통화모드(저샘플레이트)가 감지되었습니다! 블루투스를 끄고 RAW 모드로 재연결하세요.';
+      msg += '\n⚠️ 왜곡 경고: OS 필터(NS/AGC/AEC) 또는 블루투스 통화모드(저샘플레이트)가 감지되었습니다! 블루투스를 끄고 RAW 모드로 재연결하세요.';
       showErr('OS 필터 또는 블루투스 통화모드 감지 — 측정값 왜곡 주의');
     } else clearErr();
     el.textContent = msg;
@@ -2357,8 +2355,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
       }
     });
     $('lrMatchText').textContent = lines.length
-      ? lines.join('
-')
+      ? lines.join('\n')
       : '좌/우 페어(CH1·2 TW, CH3·4 MID, CH5·6 WF, CH7·8 REAR)를 각각 측정하면 L-R 출력 편차를 자동 계산합니다.';
   }
 
@@ -2413,8 +2410,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     });
     lines.push('', '--- L/R 채널 게인 매칭 ---', $('lrMatchText').textContent);
 
-    const text = lines.join('
-');
+    const text = lines.join('\n');
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(() => showToast('PUZU PZ-C31S 세팅 리포트 복사 완료')).catch(() => fallbackCopy(text));
     } else fallbackCopy(text);
