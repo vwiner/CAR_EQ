@@ -933,6 +933,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     catch(e){
       console.error(label, e);
       showErr(label + ' — ' + (e && e.message ? e.message : String(e)));
+      return undefined;
     }
   }
 
@@ -967,6 +968,10 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     if(document.visibilityState === 'visible' && (isMicRunning || isMmmActive || isTaCapturing)) requestWakeLock();
   });
 
+  function isValidBandArray(arr){
+    return Array.isArray(arr) && arr.length === 30 && arr.every(v => typeof v === 'number' && isFinite(v));
+  }
+
   function saveState(){
     try{
       const payload = {
@@ -999,31 +1004,53 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
       if(!d || typeof d !== 'object') return false;
       if(typeof d.currentStep === 'number' && STEP_GUIDES[d.currentStep]) state.currentStep = d.currentStep;
       if(d.taBand && TA_BANDS.some(b => b.id === d.taBand)) state.taBand = d.taBand;
-      if(typeof d.taSec === 'number') state.taSec = d.taSec;
+      if(typeof d.taSec === 'number' && [2,3,5].includes(d.taSec)) state.taSec = d.taSec;
       if(d.taRefMode === 'prev' || d.taRefMode === 'best') state.taRefMode = d.taRefMode;
-      if(Array.isArray(d.taSnaps)) state.taSnaps = d.taSnaps;
+      if(Array.isArray(d.taSnaps)){
+        state.taSnaps = d.taSnaps.filter(s => s && typeof s === 'object' && isValidBandArray(s.bins));
+      }
       if(typeof d.taRefId === 'string' || d.taRefId === null) state.taRefId = d.taRefId;
-      if(d.micMode) state.micMode = d.micMode;
-      if(typeof d.trimDb === 'number') state.trimDb = d.trimDb;
+      if(d.micMode === 'raw' || d.micMode === 'compat') state.micMode = d.micMode;
+      if(typeof d.trimDb === 'number' && isFinite(d.trimDb)) state.trimDb = Math.max(-24, Math.min(0, d.trimDb));
       if(typeof d.calFileName === 'string') state.calFileName = d.calFileName;
-      if(Array.isArray(d.calPoints)) state.calPoints = d.calPoints;
-      if(d.calPolarity) state.calPolarity = d.calPolarity;
+      if(Array.isArray(d.calPoints)){
+        state.calPoints = d.calPoints.filter(p => p && typeof p.f === 'number' && typeof p.db === 'number' && isFinite(p.f) && isFinite(p.db));
+      }
+      if(d.calPolarity === 'minus' || d.calPolarity === 'plus' || d.calPolarity === 'off') state.calPolarity = d.calPolarity;
       if(d.presetKey && PRESETS[d.presetKey]) state.presetKey = d.presetKey;
       if(d.slotMode === 'single' || d.slotMode === 'dual') state.slotMode = d.slotMode;
-      if(d.activeSlotId) state.activeSlotId = d.activeSlotId;
+      if(typeof d.activeSlotId === 'string') state.activeSlotId = d.activeSlotId;
       if(d.customBands && typeof d.customBands === 'object') state.customBands = d.customBands;
-      if(d.measurements && typeof d.measurements === 'object') state.measurements = d.measurements;
-      if(d.snapshots && typeof d.snapshots === 'object') state.snapshots = d.snapshots;
+      if(d.measurements && typeof d.measurements === 'object'){
+        const cleanM = {};
+        for(const k of Object.keys(d.measurements)){
+          if(isValidBandArray(d.measurements[k])) cleanM[k] = d.measurements[k];
+        }
+        state.measurements = cleanM;
+      }
+      if(d.snapshots && typeof d.snapshots === 'object'){
+        const cleanS = {};
+        for(const k of Object.keys(d.snapshots)){
+          const item = d.snapshots[k];
+          if(item && typeof item === 'object'){
+            const nextItem = {};
+            if(isValidBandArray(item.before)) nextItem.before = item.before;
+            if(isValidBandArray(item.after)) nextItem.after = item.after;
+            if(nextItem.before || nextItem.after) cleanS[k] = nextItem;
+          }
+        }
+        state.snapshots = cleanS;
+      }
       if(d.targetId && TARGETS.some(t => t.id === d.targetId)) state.targetId = d.targetId;
       if(d.warmthTilt === 'light' || d.warmthTilt === 'std' || d.warmthTilt === 'heavy') state.warmthTilt = d.warmthTilt;
       if(typeof d.smoothIdx === 'number' && SMOOTH_MODES[d.smoothIdx]) state.smoothIdx = d.smoothIdx;
       if(typeof d.yScaleWide === 'boolean') state.yScaleWide = d.yScaleWide;
       if(typeof d.yLock === 'boolean') state.yLock = d.yLock;
-      if(typeof d.yLockedCenter === 'number') state.yLockedCenter = d.yLockedCenter;
+      if(typeof d.yLockedCenter === 'number' && isFinite(d.yLockedCenter)) state.yLockedCenter = d.yLockedCenter;
       if(d.eqTab === 'fine' || d.eqTab === 'peq') state.eqTab = d.eqTab;
       if(typeof d.punchGuard === 'boolean') state.punchGuard = d.punchGuard;
       if(typeof d.useStage1 === 'boolean') state.useStage1 = d.useStage1;
-      if(typeof d.maxPeqCount === 'number') state.maxPeqCount = d.maxPeqCount;
+      if(typeof d.maxPeqCount === 'number' && [4,6,8].includes(d.maxPeqCount)) state.maxPeqCount = d.maxPeqCount;
       if(d.limits && typeof d.limits === 'object') state.limits = Object.assign({}, state.limits, d.limits);
       if(d.checkedRows && typeof d.checkedRows === 'object') state.checkedRows = d.checkedRows;
       recomputeCalBands();
@@ -1090,7 +1117,8 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
 
   function parseCalText(text){
     const pts = [];
-    for(const rawLine of text.split(/\r?\n/)){
+    for(const rawLine of text.split(/?
+/)){
       const line = rawLine.trim();
       if(!line || /^[*#;\/"A-Za-z]/.test(line)) continue;
       const parts = line.replace(/,/g, ' ').split(/\s+/).filter(Boolean);
@@ -1234,7 +1262,8 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     let msg = `장치: ${lbl} | SR: ${sr}Hz | AEC:${aec} NS:${ns} AGC:${agc} | WakeLock:${wl}`;
     if(ns === 'ON' || agc === 'ON' || aec === 'ON' || sr < 44100){
       el.classList.add('err');
-      msg += '\n⚠️ 왜곡 경고: OS 필터(NS/AGC/AEC) 또는 블루투스 통화모드(저샘플레이트)가 감지되었습니다! 블루투스를 끄고 RAW 모드로 재연결하세요.';
+      msg += '
+⚠️ 왜곡 경고: OS 필터(NS/AGC/AEC) 또는 블루투스 통화모드(저샘플레이트)가 감지되었습니다! 블루투스를 끄고 RAW 모드로 재연결하세요.';
       showErr('OS 필터 또는 블루투스 통화모드 감지 — 측정값 왜곡 주의');
     } else clearErr();
     el.textContent = msg;
@@ -1777,7 +1806,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
 
   function solveEqForSlot(slotId){
     const raw = state.measurements[slotId];
-    if(!raw) return null;
+    if(!isValidBandArray(raw)) return null;
     const meas = applyCalToBands(raw);
     const preset = PRESETS[state.presetKey];
     const slotDef = getActiveSlotDef();
@@ -2005,7 +2034,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     if(state.slotMode !== 'dual' || !slotDef || !slotDef.xoHz){ box.classList.remove('show'); return; }
     box.classList.add('show');
     const dualRaw = state.measurements[slotDef.id];
-    if(!dualRaw){
+    if(!isValidBandArray(dualRaw)){
       box.innerHTML = `<strong>⚡ 크로스오버 위상 체크 (${fmtFreq(slotDef.xoHz)} Hz ±1/3옥타브)</strong><br><span style="color:var(--muted);">${slotDef.label} 동시 MMM 측정 시 위상 합산·상쇄를 자동 판정합니다.</span>`;
       return;
     }
@@ -2014,7 +2043,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     const xoIdx = [];
     for(let i = 0; i < 30; i++) if(HELIX_30[i] >= fLo * 0.95 && HELIX_30[i] <= fHi * 1.05) xoIdx.push(i);
     const rawA = state.measurements[slotDef.a], rawB = state.measurements[slotDef.b];
-    if(rawA && rawB){
+    if(isValidBandArray(rawA) && isValidBandArray(rawB)){
       const mA = applyCalToBands(rawA), mB = applyCalToBands(rawB);
       let dSum = 0; xoIdx.forEach(i => { dSum += (dualMeas[i] - Math.max(mA[i], mB[i])); });
       const avgG = xoIdx.length ? dSum / xoIdx.length : 0;
@@ -2288,8 +2317,8 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
       let tags = `<span class="tag ${ct.cls}">${ct.text}</span>`;
       if(res.guardFlags[i]) tags += `<span class="tag tag-guard">${res.guardFlags[i]}</span>`;
       else if(!inBand) tags += `<span class="tag tag-guard">대역외</span>`;
-      else if(res.dipFlag[i]) tags += `<span class="tag tag-dip">딥보호</span>';
-      if(res.limFlag[i]) tags += `<span class="tag tag-lim">한계</span>';
+      else if(res.dipFlag[i]) tags += `<span class="tag tag-dip">딥보호</span>`;
+      if(res.limFlag[i]) tags += `<span class="tag tag-lim">한계</span>`;
 
       rows.push(
         `<tr class="eq-row ${isChk ? 'checked' : ''}" data-chk="${key}" style="${inBand && !res.guardFlags[i] ? '' : 'opacity:0.45;'}">
@@ -2310,7 +2339,7 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     const lines = [];
     pairs.forEach(([idL, idR, title]) => {
       const mL = state.measurements[idL], mR = state.measurements[idR];
-      if(mL && mR){
+      if(isValidBandArray(mL) && isValidBandArray(mR)){
         const cL = applyCalToBands(mL), cR = applyCalToBands(mR);
         const b = getSlotBand(idL);
         let sL = 0, sR = 0, cnt = 0;
@@ -2328,7 +2357,8 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
       }
     });
     $('lrMatchText').textContent = lines.length
-      ? lines.join('\n')
+      ? lines.join('
+')
       : '좌/우 페어(CH1·2 TW, CH3·4 MID, CH5·6 WF, CH7·8 REAR)를 각각 측정하면 L-R 출력 편차를 자동 계산합니다.';
   }
 
@@ -2383,7 +2413,8 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
     });
     lines.push('', '--- L/R 채널 게인 매칭 ---', $('lrMatchText').textContent);
 
-    const text = lines.join('\n');
+    const text = lines.join('
+');
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(() => showToast('PUZU PZ-C31S 세팅 리포트 복사 완료')).catch(() => fallbackCopy(text));
     } else fallbackCopy(text);
@@ -2694,18 +2725,18 @@ table.eq-table tr.eq-row.checked td.chk-cell{text-decoration:none;color:#4ade80;
   }
 
   if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
-    window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
   }
 
-  safeRun('앱 초기화', () => {
-    const restored = loadState();
-    bindEvents();
-    syncUiFromState();
-    recomputeAll();
-    refreshMicDevices();
-    if(restored) $('saveBadge').textContent = '💾 이전 세션 복원됨';
-    loop();
-  });
+  safeRun('이벤트 바인딩', bindEvents);
+  const restored = safeRun('상태 복원', loadState);
+  safeRun('UI 동기화', syncUiFromState);
+  safeRun('초기 계산', recomputeAll);
+  safeRun('마이크 장치 조회', refreshMicDevices);
+  if(restored && $('saveBadge')) $('saveBadge').textContent = '💾 이전 세션 복원됨';
+  loop();
 })();
 </script>
 </body>
