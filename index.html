@@ -3747,7 +3747,10 @@ canvas.phase-canvas{
 
   function getPhaseScanStepsForSlot(slotDef){
     if(!slotDef) return { isAngleMode: false, steps: [] };
-    if(slotDef.a === 'SUB'){
+    // 올란도 3-Way: WF/MID 크로스오버 페어도 360도 각도 스캔 허용
+    // 45도 간격 8스텝 / 22.5도 간격 16스텝
+    const isLowXoAnglePair = ['D_WFL_MIDL', 'D_WFR_MIDR'].includes(slotDef.id);
+    if(slotDef.a === 'SUB' || isLowXoAnglePair){
       const stepDeg = state.phaseScanFine ? 22.5 : 45;
       const steps = [];
       for(let d = 0; d < 360; d += stepDeg){
