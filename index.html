@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
 <link rel="apple-touch-icon" href="./icon.png">
 <link rel="manifest" href="./manifest.json">
-<title>AudioStter RTA — 올란도 3-Way PhaseScan v1.9</title>
+<title>AudioStter RTA — 올란도 3-Way+SUB PhaseScan v2.0</title>
 <style>
 :root{
   --bg:#0b0f17;
@@ -539,7 +539,7 @@ canvas.phase-canvas{
     <div>
       <div class="brand-title">AudioStter RTA</div>
       <div class="brand-sub">
-        <span class="badge">올란도 3-Way PhaseScan v1.9</span>
+        <span class="badge">올란도 3-Way+SUB PhaseScan v2.0</span>
         <span class="badge badge-save" id="saveBadge">💾 자동저장 대기</span>
       </div>
     </div>
@@ -1171,6 +1171,35 @@ canvas.phase-canvas{
     250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000,
     2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000
   ];
+  // 사용자 지정 DSP Q값 스텝 테이블 (0.40 ~ 128.00, 총 101단계)
+  const DSP_Q_STEPS = [
+    0.40, 0.42, 0.45, 0.47, 0.50, 0.53, 0.56, 0.59, 0.63, 0.67,
+    0.71, 0.75, 0.79, 0.84, 0.89, 0.94, 1.00, 1.06, 1.12, 1.20,
+    1.26, 1.30, 1.40, 1.50, 1.60, 1.70, 1.80, 1.90, 2.00, 2.10,
+    2.20, 2.40, 2.50, 2.70, 2.80, 3.00, 3.20, 3.40, 3.60, 3.80,
+    4.00, 4.20, 4.50, 4.80, 5.00, 5.30, 5.70, 6.00, 6.30, 6.70,
+    7.10, 7.60, 8.00, 8.50, 9.00, 9.50, 10.10, 10.70, 11.30, 12.00,
+    12.70, 13.50, 14.00, 15.00, 16.00, 17.00, 18.00, 19.00, 20.00, 21.00,
+    23.00, 24.00, 25.00, 27.00, 29.00, 30.00, 32.00, 34.00, 36.00, 38.00,
+    40.00, 43.00, 45.00, 48.00, 51.00, 54.00, 57.00, 60.00, 64.00, 68.00,
+    72.00, 76.00, 81.00, 85.00, 91.00, 96.00, 102.00, 108.00, 114.00, 121.00,
+    128.00
+  ];
+  function snapQ(q, minQ = 0.40, maxQ = 128.00){
+    const target = Math.max(minQ, Math.min(maxQ, q));
+    let best = DSP_Q_STEPS[0], bestDiff = Math.abs(target - best);
+    for(let i = 1; i < DSP_Q_STEPS.length; i++){
+      const v = DSP_Q_STEPS[i];
+      if(v < minQ - 1e-6 || v > maxQ + 1e-6) continue;
+      const d = Math.abs(Math.log(target / v));
+      if(d < bestDiff){ bestDiff = d; best = v; }
+    }
+    return best;
+  }
+  function fmtQ(q){
+    return Number(q).toFixed(2);
+  }
+
 
   // 1/12-Octave High-Resolution Grid (25 ~ 20,000 Hz, 116 points) for Spectroid-grade full-spectrum RTA & precision PEQ
   const HR_FREQS = (() => {
@@ -1215,9 +1244,12 @@ canvas.phase-canvas{
         { id: 'WF_R',      label: 'CH6 WF R',        range: '65~309',         hpf: 65,   lpf: 309 },
         { id: 'REAR_L',    label: 'CH7 REAR L',      range: '80~10k (보조)',  hpf: 80,   lpf: 10000, isRear: true },
         { id: 'REAR_R',    label: 'CH8 REAR R',      range: '80~10k (보조)',  hpf: 80,   lpf: 10000, isRear: true },
+        { id: 'SUB',       label: 'CH9 SUB (서브우퍼)', range: '25~65Hz',        hpf: 25,   lpf: 65,   isSub: true },
         { id: 'ALL',       label: 'FRONT ALL (CH1~6)', range: '프론트 65~20k', hpf: 65,   lpf: 20000, isAll: true }
       ],
       dual: [
+        { id: 'D_SUB_WFL',  label: 'CH9 SUB + CH5 WF L',  range: 'XO 65Hz',   hpf: 25,  lpf: 309,   xoHz: 65,   a: 'SUB',   b: 'WF_L' },
+        { id: 'D_SUB_WFR',  label: 'CH9 SUB + CH6 WF R',  range: 'XO 65Hz',   hpf: 25,  lpf: 309,   xoHz: 65,   a: 'SUB',   b: 'WF_R' },
         { id: 'D_WFL_MIDL', label: 'CH5 WF L + CH3 MID L', range: 'XO 309Hz',  hpf: 65,  lpf: 3500,  xoHz: 309,  a: 'WF_L',  b: 'MID_L' },
         { id: 'D_WFR_MIDR', label: 'CH6 WF R + CH4 MID R', range: 'XO 309Hz',  hpf: 65,  lpf: 3500,  xoHz: 309,  a: 'WF_R',  b: 'MID_R' },
         { id: 'D_MIDL_TWL', label: 'CH3 MID L + CH1 TW L', range: 'XO 3.5kHz', hpf: 309, lpf: 20000, xoHz: 3500, a: 'MID_L', b: 'TW_L' },
@@ -1249,9 +1281,12 @@ canvas.phase-canvas{
         { id: 'WF_R',      label: 'CH6 WF R',      range: '65~309',        hpf: 65,   lpf: 309 },
         { id: 'REAR_L',    label: 'CH7 REAR L',    range: '80~10k',        hpf: 80,   lpf: 10000, isRear: true },
         { id: 'REAR_R',    label: 'CH8 REAR R',    range: '80~10k',        hpf: 80,   lpf: 10000, isRear: true },
+        { id: 'SUB',       label: 'CH9 SUB (서브우퍼)', range: '25~65Hz',        hpf: 25,   lpf: 65,   isSub: true },
         { id: 'ALL',       label: 'ALL 8CH (CH1~8)', range: '전채널 65~20k', hpf: 65, lpf: 20000, isAll: true }
       ],
       dual: [
+        { id: 'D_SUB_WFL',  label: 'CH9 SUB + CH5 WF L',  range: 'XO 65Hz',   hpf: 25,  lpf: 309,   xoHz: 65,   a: 'SUB',   b: 'WF_L' },
+        { id: 'D_SUB_WFR',  label: 'CH9 SUB + CH6 WF R',  range: 'XO 65Hz',   hpf: 25,  lpf: 309,   xoHz: 65,   a: 'SUB',   b: 'WF_R' },
         { id: 'D_WFL_MIDL', label: 'CH5 WF L + CH3 MID L', range: 'XO 309Hz',  hpf: 65,  lpf: 3500,  xoHz: 309,  a: 'WF_L',  b: 'MID_L' },
         { id: 'D_WFR_MIDR', label: 'CH6 WF R + CH4 MID R', range: 'XO 309Hz',  hpf: 65,  lpf: 3500,  xoHz: 309,  a: 'WF_R',  b: 'MID_R' },
         { id: 'D_MIDL_TWL', label: 'CH3 MID L + CH1 TW L', range: 'XO 3.5kHz', hpf: 309, lpf: 20000, xoHz: 3500, a: 'MID_L', b: 'TW_L' },
@@ -1594,6 +1629,7 @@ canvas.phase-canvas{
 
   function getChannelTagForFreq(f){
     const xo = getEffectivePresetXo();
+    if(f < xo.xoSub) return { text: 'SUB', cls: 'tag-sub' };
     if(f < xo.xoWfMid) return { text: 'WF', cls: 'tag-wf' };
     if(f < xo.xoTw) return { text: 'MID', cls: 'tag-mid' };
     return { text: 'TW', cls: 'tag-tw' };
@@ -3094,11 +3130,11 @@ canvas.phase-canvas{
       const fQ = fRaw < 1000 ? Math.round(fRaw) : Math.round(fRaw / 10) * 10;
       const qLo = isShelf ? 0.7 : qMin;
       const qHi = isShelf ? 0.7 : qMax;
-      const qQ = Math.round(Math.max(qLo, Math.min(qHi, th[3*k+1] * SQ)) * 10) / 10;
+      const qQ = isShelf ? 0.71 : snapQ(th[3*k+1] * SQ, qMin, qMax);
       const bnd = getParamBounds(k, fQ);
       const gRaw = th[3*k+2] * SG;
       const gQ = Math.round(Math.max(bnd.minC, Math.min(bnd.maxB, gRaw)) * 4) / 4;
-      if(Math.abs(gQ) < 0.25) continue;
+      if(Math.abs(gQ) < 0.5) continue;
       qFilters.push({
         type: tp,
         freq: fQ, q: qQ, gain: gQ,
@@ -3124,7 +3160,7 @@ canvas.phase-canvas{
           const fM = fAvg < 1000 ? Math.round(fAvg) : Math.round(fAvg / 10) * 10;
           const bndM = cfg.getBoundsAtFreq(fM);
           const gSum = Math.round(Math.max(bndM.minC, Math.min(bndM.maxB, prev.gain + flt.gain)) * 4) / 4;
-          const qM = Math.round(Math.max(qMin, Math.min(qMax, Math.min(prev.q, flt.q) * 0.85)) * 10) / 10;
+          const qM = snapQ(Math.min(prev.q, flt.q) * 0.85, qMin, qMax);
           prev.freq = fM; prev.gain = gSum; prev.q = qM;
           prev.isHrPrecise = cfg.useHrGrid && fM <= 520;
         } else {
@@ -3157,7 +3193,7 @@ canvas.phase-canvas{
       const origG = flt.gain;
       for(const dg of [-0.25, 0.25]){
         const tryG = Math.round((origG + dg) * 4) / 4;
-        if(tryG < bnd.minC - 1e-4 || tryG > bnd.maxB + 1e-4 || Math.abs(tryG) < 0.25) continue;
+        if(tryG < bnd.minC - 1e-4 || tryG > bnd.maxB + 1e-4 || Math.abs(tryG) < 0.5) continue;
         flt.gain = tryG;
         const r = evalDiscreteRmse(qFilters);
         if(r < bestDiscRmse - 1e-4){ bestDiscRmse = r; break; }
@@ -3448,7 +3484,7 @@ canvas.phase-canvas{
     }
 
     const useBroadQ = (isEqAbsorbMode || Math.abs(stage1ClampResidDb) >= 1.0) && Math.abs(absorbOffsetDb) >= 1.0;
-    const qCandidates = useBroadQ ? [0.4, 0.7, 1.0, 1.5, 2.0, 3.0, 4.5, 6.5] : [0.7, 1.0, 1.5, 2.0, 3.0, 4.5, 6.5];
+    const qCandidates = useBroadQ ? [0.40, 0.50, 0.71, 1.00, 1.50, 2.00, 3.00, 4.50, 6.70] : [0.71, 1.00, 1.50, 2.00, 3.00, 4.50, 6.70];
     const shelfQCands = [0.7];
     const maxFilters = state.maxPeqCount || 6;
     const peqFilters = [];
@@ -3458,10 +3494,10 @@ canvas.phase-canvas{
     for(let s = 0; s < maxFilters; s++){
       const curErr = optTgt.map((t, i) => t - optPred[i]);
       const baseCost = calcOptRmse(curErr);
-      if(baseCost < 0.45) break;
+      if(baseCost < 0.80) break;
 
       let bestCand = null;
-      let bestScore = baseCost - 0.025;
+      let bestScore = baseCost - 0.065;
 
       // 5c. Candidate Low-Shelf / High-Shelf evaluation (early steps s <= 1; max 1 LS + 1 HS per slot)
       if(state.shelfMode && s <= 1){
@@ -3488,7 +3524,7 @@ canvas.phase-canvas{
               if(den < 1e-6) continue;
               const gOpt = num / den;
               const gQ = Math.round(Math.max(bnd.minC, Math.min(bnd.maxB, gOpt)) * 4) / 4;
-              if(Math.abs(gQ) < 0.75) continue;
+              if(Math.abs(gQ) < 1.0) continue;
 
               const newErr = curErr.map((e, j) => e - filterBiquadMagDb(optFreqs[j], sType, f0, gQ, q, 48000));
               // Slight structural preference for Shelf over stacking broad Peaking filters
@@ -3511,7 +3547,7 @@ canvas.phase-canvas{
       // 5d. Candidate Peaking filters
       for(let i = 0; i < optFreqs.length; i++){
         if(optSkip[i] || optW[i] <= 0) continue;
-        if(Math.abs(curErr[i]) < 0.85) continue;
+        if(Math.abs(curErr[i]) < 1.25) continue;
         const f0 = optFreqs[i];
         // Octave-based spacing against other Peak filters (~1/3 octave apart; Peak may coexist cleanly with Shelf)
         if(peqFilters.some(flt => (flt.type || 'peak') === 'peak' && Math.abs(Math.log2(f0 / flt.freq)) < 0.34)) continue;
@@ -3530,7 +3566,7 @@ canvas.phase-canvas{
           if(den < 1e-6) continue;
           const gOpt = sign * (num / den);
           const gQ = Math.round(Math.max(bnd.minC, Math.min(bnd.maxB, gOpt)) * 4) / 4;
-          if(Math.abs(gQ) < 0.50) continue;
+          if(Math.abs(gQ) < 0.75) continue;
 
           const newErr = curErr.map((e, j) => e - peakingMagDb(optFreqs[j], f0, gQ, q, 48000));
           const score = calcOptRmse(newErr) + (q >= 3.5 ? 0.028 : 0);
@@ -3615,9 +3651,13 @@ canvas.phase-canvas{
           if(isShelf){
             qCands.push(0.7);
           } else {
-            for(let qv = Math.max(0.4, bestQ - 0.8); qv <= Math.min(10.0, bestQ + 0.81); qv += 0.1){
-              qCands.push(Math.round(qv * 10) / 10);
+            for(let qi = 0; qi < DSP_Q_STEPS.length; qi++){
+              const qv = DSP_Q_STEPS[qi];
+              if(qv >= Math.max(0.40, bestQ * 0.65) && qv <= Math.min(10.10, bestQ * 1.45)){
+                qCands.push(qv);
+              }
             }
+            if(qCands.length === 0) qCands.push(snapQ(bestQ, 0.40, 10.10));
           }
 
           const sign = bestG > 0 ? 1 : -1;
@@ -3636,7 +3676,7 @@ canvas.phase-canvas{
               if(den < 1e-6) continue;
               const gOpt = sign * (num / den);
               const gR = Math.round(Math.max(bnd.minC, Math.min(bnd.maxB, gOpt)) * 4) / 4;
-              if(Math.abs(gR) < 0.25) continue;
+              if(Math.abs(gR) < 0.5) continue;
               const c = calcOptRmse(errWo.map((e, j) => e - filterBiquadMagDb(optFreqs[j], tp, fc, gR, qc, 48000))) + (!isShelf && qc >= 3.5 ? 0.028 : 0);
               if(c < bestC - 1e-4){
                 bestC = c; bestF = fc; bestQ = qc; bestG = gR;
@@ -4626,7 +4666,7 @@ canvas.phase-canvas{
             <td><strong>#${idx+1}</strong>${tags}</td>
             <td><strong>${fmtFreq(flt.freq)}Hz</strong></td>
             <td class="${gCls}">${flt.gain > 0 ? '+' : ''}${flt.gain.toFixed(2)}</td>
-            <td>${flt.q.toFixed(1)}</td>
+            <td>${fmtQ(flt.q)}</td>
             <td style="font-size:11px;color:#cbd5e1;">${getBandRoleText(flt.freq, flt.gain, flt.type)}</td>
             <td class="chk-cell">${isChk ? '✓' : '○'}</td>
           </tr>`;
@@ -4692,7 +4732,7 @@ canvas.phase-canvas{
         res.peqFilters.forEach((flt, idx) => {
           const ch = s.isAll ? `[${getChannelTagForFreq(flt.freq).text}] ` : '';
           const tp = flt.type === 'lowshelf' ? '[Low-Shelf] ' : (flt.type === 'highshelf' ? '[High-Shelf] ' : '[Peak] ');
-          lines.push(`  PEQ${idx+1}: ${ch}${tp}${fmtFreq(flt.freq)}Hz | Gain ${flt.gain>0?'+':''}${flt.gain.toFixed(2)}dB | Q ${flt.q.toFixed(1)} (${getBandRoleText(flt.freq, flt.gain, flt.type)})`);
+          lines.push(`  PEQ${idx+1}: ${ch}${tp}${fmtFreq(flt.freq)}Hz | Gain ${flt.gain>0?'+':''}${flt.gain.toFixed(2)}dB | Q ${fmtQ(flt.q)} (${getBandRoleText(flt.freq, flt.gain, flt.type)})`);
         });
       }
     });
@@ -4856,7 +4896,7 @@ canvas.phase-canvas{
           <td><strong>PEQ ${idx+1}</strong>${tags}</td>
           <td><strong>${fmtFreq(p.freq)} Hz</strong></td>
           <td class="${gCls}">${p.gain > 0 ? '+' : ''}${p.gain.toFixed(2)}</td>
-          <td><strong>${p.q.toFixed(1)}</strong></td>
+          <td><strong>${fmtQ(p.q)}</strong></td>
           <td style="font-size:11px;color:#cbd5e1;">${getBandRoleText(p.freq, p.gain, p.type)}</td>
           <td class="chk-cell">${isChk ? '✓' : '○'}</td>
         </tr>`;
@@ -5678,6 +5718,8 @@ canvas.phase-canvas{
     }
 
     const effXoPh = getEffectivePresetXo();
+    if(phaseMap['SUB'] && phaseMap['WF_L']) checkXoEqPhase('CH9 SUB ↔ CH5 WF L', effXoPh.xoSub, 'SUB', ['WF_L']);
+    if(phaseMap['SUB'] && phaseMap['WF_R']) checkXoEqPhase('CH9 SUB ↔ CH6 WF R', effXoPh.xoSub, 'SUB', ['WF_R']);
     checkXoEqPhase('CH5 WF L ↔ CH3 MID L', effXoPh.xoWfMid, 'WF_L', ['MID_L']);
     if(phaseMap['WF_R'] && phaseMap['MID_R']) checkXoEqPhase('CH6 WF R ↔ CH4 MID R', effXoPh.xoWfMid, 'WF_R', ['MID_R']);
     checkXoEqPhase('CH3 MID L ↔ CH1 TW L', effXoPh.xoTw, 'MID_L', ['TW_L']);
@@ -6222,7 +6264,7 @@ canvas.phase-canvas{
     if(!res){ showToast('복사할 측정 데이터가 없습니다.'); return; }
 
     const lines = [
-      `[AudioStter RTA — 올란도 3-Way PhaseScan v1.9 리포트]`,
+      `[AudioStter RTA — 올란도 3-Way+SUB PhaseScan v2.0 리포트]`,
       `프리셋: ${PRESETS[state.presetKey].name} | 슬롯: ${slotDef.label}`,
       `타겟 커브: ${tObj.name} (틸트: ${state.warmthTilt}) | 보정: ${state.calFileName || '미적용'} (${state.calPolarity})`,
       `정밀 옵션: LM비선형(${state.lmOptMode?'ON':'OFF'}) · Shelf(${state.shelfMode?'ON':'OFF'}) · LR24타겟(${state.lr24Target?'ON':'OFF'}) · 1Hz정밀PEQ(${state.hrPeqMode?'ON':'OFF'}) · 차량대칭(${state.cabinGuard?'ON':'OFF'}) · 펀치(${state.punchGuard?'ON':'OFF'})`,
@@ -6249,7 +6291,7 @@ canvas.phase-canvas{
     res.peqFilters.forEach((p, idx) => {
       const ch = slotDef.isAll ? `[${getChannelTagForFreq(p.freq).text}] ` : '';
       const tp = p.type === 'lowshelf' ? '[Low-Shelf] ' : (p.type === 'highshelf' ? '[High-Shelf] ' : '[Peak] ');
-      lines.push(`PEQ${idx+1}: ${ch}${tp}${fmtFreq(p.freq)}Hz | Gain ${p.gain>0?'+':''}${p.gain.toFixed(2)}dB | Q ${p.q.toFixed(1)} (${getBandRoleText(p.freq, p.gain, p.type)})`);
+      lines.push(`PEQ${idx+1}: ${ch}${tp}${fmtFreq(p.freq)}Hz | Gain ${p.gain>0?'+':''}${p.gain.toFixed(2)}dB | Q ${fmtQ(p.q)} (${getBandRoleText(p.freq, p.gain, p.type)})`);
     });
     lines.push(``, `--- L/R 레벨 매칭 ---`, $('lrMatchText').textContent);
 
